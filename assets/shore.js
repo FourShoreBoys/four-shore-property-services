@@ -32,8 +32,38 @@ function buildMessage() {
   const data = new FormData(form);
   return ['Hi Four Shore, could I get a free quote?',[data.get('service') || '[Choose a job]', ...data.getAll('extra')].join(', '),'Area: '+(data.get('town').trim() || '[Enter your town]'),data.get('timing') && 'Timing: '+data.get('timing'),data.get('info'),data.get('phone') && 'Phone: '+data.get('phone')].filter(Boolean).join('\n');
 }
+const chosen = get('#chosen');
+const extraBoxes = [...form.querySelectorAll('[name=extra]')];
+const fields = ['service','town','timing','info','phone'];
+const keep = get('#keep');
+const draftKey = 'shore-draft-v1';
+function showExtras() {
+  const list = chosen.querySelector('ul');
+  list.replaceChildren();
+  extraBoxes.filter(box => box.checked).forEach(box => {
+    const row = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = box.value;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label','Remove '+box.value);
+    remove.onclick = () => {
+      const index = [...list.children].indexOf(row);
+      box.checked = false;
+      updateJobs();
+      if (keep.checked) remember();
+      const buttons = list.querySelectorAll('button');
+      (buttons[index] || buttons[index-1] || get('#more summary')).focus();
+    };
+    row.append(label,remove);
+    list.append(row);
+  });
+  chosen.hidden = !list.childElementCount;
+}
 function updateJobs() {
-  get('#tip').textContent = hints[service.value] || 'A rough size or a short description is fine.';
+  const hint = hints[service.value] || 'A rough size or a short description is fine.';
+  if (get('#tip').textContent !== hint) get('#tip').textContent = hint;
   get('#info').placeholder = '';
   let count = 0;
   document.querySelectorAll('[name=extra]').forEach(box => {
@@ -42,13 +72,15 @@ function updateJobs() {
     if (box.disabled) box.checked = false;
     if (box.checked) count++;
   });
-  get('#more summary').textContent = count ? 'Extra jobs ('+count+')' : 'Add more jobs';
+  showExtras();
+  get('#discard').hidden = !keep.checked && !count && !fields.some(name => form.elements[name].value);
+  get('#more summary').textContent = count ? 'Change or add jobs' : 'Add more jobs';
   get('#preview').textContent = buildMessage();
   if (service.hasAttribute("aria-invalid")) validateField(service);
   backup.hidden = true;
+  get('#backup textarea').value = '';
+  get('#backup span').textContent = '';
 }
-const keep = get('#keep');
-const draftKey = 'shore-draft-v1';
 const hints = {
   'Spring yard cleanups':'Are there branches, leaves or both? Which areas need clearing?',
   'Leaf raking and bagging':'Tell us which areas need raking and where you want the bags left.',
@@ -63,7 +95,6 @@ const hints = {
   'Winter property help':'Which areas need attention after the snow?',
   'Something else':'Tell us what you’d like done. We’ll let you know if we can help.'
 };
-const fields = ['service','town','timing','info','phone'];
 function remember() {
   try {
     if (!keep.checked) {
@@ -96,7 +127,10 @@ function restore() {
 restore();
 window.addEventListener('pageshow',event => {
   if (!event.persisted) return;
-  if (keep.checked) form.reset();
+  if (keep.checked) {
+    form.reset();
+    get('#draft').textContent = '';
+  }
   restore();
 });
 form.oninput = () => {
@@ -104,6 +138,18 @@ form.oninput = () => {
   if (keep.checked) remember();
 };
 keep.onchange = remember;
+get('#discard').onclick = () => {
+  if (!confirm('Clear the jobs, details and saved copy in this tab?')) return;
+  form.reset();
+  form.querySelectorAll('details').forEach(d => d.open = false);
+  form.querySelectorAll('[aria-invalid]').forEach(f => f.removeAttribute('aria-invalid'));
+  form.querySelectorAll('.error').forEach(e => e.hidden = true);
+  updateJobs();
+  get('#draft').textContent = 'Request cleared.';
+  try { sessionStorage.removeItem(draftKey); }
+  catch { get('#draft').textContent = 'Form cleared. Your browser blocked access to saved drafts.'; }
+  service.focus();
+};
 document.querySelectorAll('[data-job]').forEach(a => {
   a.href = '#request';
   a.onclick = () => {
@@ -123,18 +169,30 @@ form.onsubmit = event => {
   const message = buildMessage();
   get('#backup textarea').value = message;
   get('#backup span').textContent = '';
+  get('#manual').hidden = false;
+  get('#paste').hidden = true;
   backup.hidden = false;
   backup.scrollIntoView({block:'nearest'});
   if (event.submitter?.value === 'copy') return copyMessage();
+  get('#backup span').textContent = 'Press Send in your email app to finish.';
   location.href = 'mailto:four.shore21@gmail.com?subject=Free%20quote%20request&body=' + encodeURIComponent(message);
 };
 get('#backup button').onclick = copyMessage;
 async function copyMessage() {
   const field = get('#backup textarea');
+  const message = field.value;
   try {
-    await navigator.clipboard.writeText(field.value);
-    get('#backup span').textContent = 'Copied. Paste it into your email or text app.';
+    await navigator.clipboard.writeText(message);
+    if (backup.hidden || field.value !== message) return;
+    get('#manual').hidden = true;
+    get('#paste').hidden = false;
+    get('#backup span').textContent = 'Copied. Open a text, paste the message and press Send.';
+    get('#paste').focus();
   } catch {
+    if (backup.hidden || field.value !== message) return;
+    get('#manual').hidden = false;
+    get('#paste').hidden = true;
+    field.focus();
     field.select();
     get('#backup span').textContent = 'Choose Copy for the selected text.';
   }
