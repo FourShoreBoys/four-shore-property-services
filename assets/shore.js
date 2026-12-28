@@ -28,6 +28,10 @@ const service = form.elements.service;
 const requested = new URLSearchParams(location.search).get('service');
 if (requested) service.value = requested;
 const backup = get('#backup');
+function buildMessage() {
+  const data = new FormData(form);
+  return ['Hi Four Shore, could I get a free quote?',[data.get('service') || '[Choose a job]', ...data.getAll('extra')].join(', '),'Area: '+(data.get('town').trim() || '[Enter your town]'),data.get('timing') && 'Timing: '+data.get('timing'),data.get('info'),data.get('phone') && 'Phone: '+data.get('phone')].filter(Boolean).join('\n');
+}
 function updateJobs() {
   get('#tip').textContent = hints[service.value] || 'A rough size or a short description is fine.';
   get('#info').placeholder = '';
@@ -39,6 +43,7 @@ function updateJobs() {
     if (box.checked) count++;
   });
   get('#more summary').textContent = count ? 'Extra jobs ('+count+')' : 'Add more jobs';
+  get('#preview').textContent = buildMessage();
   backup.hidden = true;
 }
 const keep = get('#keep');
@@ -114,8 +119,7 @@ document.querySelectorAll('[data-job]').forEach(a => {
 });
 form.onsubmit = event => {
   event.preventDefault();
-  const data = new FormData(form);
-  const message = ['Hi Four Shore, could I get a free quote?',[data.get('service'), ...data.getAll('extra')].join(', '),'Area: '+data.get('town').trim(),data.get('timing') && 'Timing: '+data.get('timing'),data.get('info'),data.get('phone') && 'Phone: '+data.get('phone')].filter(Boolean).join('\n');
+  const message = buildMessage();
   get('#backup textarea').value = message;
   get('#backup span').textContent = '';
   backup.hidden = false;
@@ -163,8 +167,8 @@ if (dialog) {
     index = (i + photos.length) % photos.length;
     const img = photos[index].querySelector('img');
     get('dialog img').src = img.src;
-    get('dialog img').alt = img.alt;
-    get('dialog p').textContent = (index+1)+' of '+photos.length+' · '+img.alt;
+    get('dialog img').alt = '';
+    get('dialog p').textContent = (index+1)+' of '+photos.length+' · '+photos[index].querySelector('span').textContent.trim();
   }
   photos.forEach((a,i) => a.onclick = event => {
     event.preventDefault();
@@ -180,6 +184,17 @@ if (dialog) {
   };
 }
 document.querySelectorAll('.js').forEach(el => el.hidden=false);
+document.querySelectorAll('a[href="#quote"]').forEach(link => link.href = '#request');
+if (location.hash === '#request') form.scrollIntoView();
+if (search) {
+  getAllSeasons();
+  function getAllSeasons() {
+    document.querySelectorAll('.again').forEach(link => link.onclick = () => {
+      search.value = '';
+      search.oninput();
+    });
+  }
+}
 get('#print').onclick = () => {document.body.classList.add('print-card'); window.print()};
 window.addEventListener('afterprint', () => document.body.classList.remove('print-card'));
 if (search) {
