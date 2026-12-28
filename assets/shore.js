@@ -29,6 +29,8 @@ const requested = new URLSearchParams(location.search).get('service');
 if (requested) service.value = requested;
 const backup = get('#backup');
 function updateJobs() {
+  get('#tip').textContent = hints[service.value] || 'A rough size or a short description is fine.';
+  get('#info').placeholder = '';
   let count = 0;
   document.querySelectorAll('[name=extra]').forEach(box => {
     box.disabled = box.value === service.value;
@@ -39,16 +41,81 @@ function updateJobs() {
   get('#more summary').textContent = count ? 'Extra jobs ('+count+')' : 'Add more jobs';
   backup.hidden = true;
 }
-updateJobs();
-form.oninput = updateJobs;
-document.querySelectorAll('[data-job]').forEach(a => a.onclick = () => {
-  service.value = a.dataset.job;
+const keep = get('#keep');
+const draftKey = 'shore-draft-v1';
+const hints = {
+  'Spring yard cleanups':'Are there branches, leaves or both? Which areas need clearing?',
+  'Leaf raking and bagging':'Tell us which areas need raking and where you want the bags left.',
+  'Garden bed help':'How many beds need work? Mention weeding, cleanup or mulch.',
+  'Lawn mowing':'Is it the front lawn, back lawn or both? Mention any narrow gates.',
+  'Garden maintenance':'Tell us how many beds need watering or weeding.',
+  'Outdoor odd jobs':'What needs moving or stacking, and how far?',
+  'Fall yard cleanups':'Mention leaves, branches and which parts of the yard need work.',
+  'Outdoor organizing':'What would you like moved, and where should it go?',
+  'Snow shovelling':'How many steps or walkways? For a driveway, how many cars fit?',
+  'Roof snow removal':'Describe what you can see from the ground. Please stay off the roof.',
+  'Winter property help':'Which areas need attention after the snow?',
+  'Something else':'Tell us what you’d like done. We’ll let you know if we can help.'
+};
+const fields = ['service','town','timing','info','phone'];
+function remember() {
+  try {
+    if (!keep.checked) {
+      sessionStorage.removeItem(draftKey);
+      get('#draft').textContent = 'Draft saving is off.';
+      return;
+    }
+    const data = new FormData(form);
+    const draft = Object.fromEntries(fields.map(name => [name,data.get(name)]));
+    draft.extra = data.getAll('extra');
+    sessionStorage.setItem(draftKey,JSON.stringify(draft));
+    if (!get('#draft').textContent.startsWith('Saved')) get('#draft').textContent = 'Saved in this tab. Uncheck to remove the saved copy.';
+  } catch {
+    keep.checked = false;
+    get('#draft').textContent = 'This browser couldn’t update the saved copy. You can still copy your message.';
+  }
+}
+function restore() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(draftKey));
+    if (saved) {
+      fields.forEach(name => form.elements[name].value = saved[name] || '');
+      form.querySelectorAll('[name=extra]').forEach(box => box.checked = saved.extra.includes(box.value));
+      keep.checked = true;
+      get('#draft').textContent = 'Saved draft restored. Uncheck to remove the saved copy.';
+    }
+  } catch {}
   updateJobs();
+}
+restore();
+window.addEventListener('pageshow',event => {
+  if (!event.persisted) return;
+  if (keep.checked) form.reset();
+  restore();
+});
+form.oninput = () => {
+  updateJobs();
+  if (keep.checked) remember();
+};
+keep.onchange = remember;
+document.querySelectorAll('[data-job]').forEach(a => {
+  a.href = '#request';
+  a.onclick = () => {
+    const previous = service.value;
+    service.value = a.dataset.job;
+    if (keep.checked && previous && previous !== service.value) {
+      form.querySelectorAll('[name=extra]').forEach(box => {
+        if (box.value === previous) box.checked = true;
+      });
+    }
+    updateJobs();
+    if (keep.checked) remember();
+  };
 });
 form.onsubmit = event => {
   event.preventDefault();
   const data = new FormData(form);
-  const message = ['Hi Four Shore, could I get a free quote?',[data.get('service'), ...data.getAll('extra')].join(', '),data.get('town'),data.get('timing'),data.get('info'),data.get('phone')].filter(Boolean).join('\n');
+  const message = ['Hi Four Shore, could I get a free quote?',[data.get('service'), ...data.getAll('extra')].join(', '),'Area: '+data.get('town').trim(),data.get('timing') && 'Timing: '+data.get('timing'),data.get('info'),data.get('phone') && 'Phone: '+data.get('phone')].filter(Boolean).join('\n');
   get('#backup textarea').value = message;
   get('#backup span').textContent = '';
   backup.hidden = false;

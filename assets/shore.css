@@ -145,3 +145,10 @@ html.large{font-size:125%}
  .large .hero .btn{padding-inline:6px}
 }
 @media(max-width:420px){.large form{padding:14px}.large .brand img{display:none}.large #menu{font-size:1rem;padding:5px}.large .phonebar{font-size:.9rem}}
+.member{font-size:1.55rem;margin-bottom:10px}
+.remember{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:48px}
+.remember input{width:24px;height:24px;flex:none;margin:0;accent-color:#165039}
+#draft,#tip{font-size:1rem;color:#36574a;margin:0 0 12px}
+#request{scroll-margin-top:14px}
+:target#request{box-shadow:0 0 0 3px var(--lime)}
+@media(max-width:760px){#request:target{scroll-margin-top:8px}}
