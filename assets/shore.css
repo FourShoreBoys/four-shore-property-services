@@ -204,3 +204,8 @@ dialog button{padding-inline:12px}
 }
 .large .quoteLayout{display:flex;flex-direction:column;gap:24px;align-items:stretch}
 .large .questions{order:3}
+.results{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;min-height:44px;margin-top:-8px;margin-bottom:12px}
+#reset-search{min-height:44px;padding:4px 12px;background:transparent;border:1px solid #93a89c}
+#reset-search:hover{background:#e8eee2}
+.error{color:#8a2016;font-weight:bold;font-size:1rem;margin-top:-8px}
+[aria-invalid=true]{border:2px solid #a12c1f;background:#fff8f6}

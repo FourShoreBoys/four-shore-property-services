@@ -44,6 +44,7 @@ function updateJobs() {
   });
   get('#more summary').textContent = count ? 'Extra jobs ('+count+')' : 'Add more jobs';
   get('#preview').textContent = buildMessage();
+  if (service.hasAttribute("aria-invalid")) validateField(service);
   backup.hidden = true;
 }
 const keep = get('#keep');
@@ -140,24 +141,49 @@ async function copyMessage() {
 };
 const search = get('input[type=search]');
 if (search) {
+  const aliases = {
+    'Spring yard cleanups':'spring cleanup twigs sticks',
+    'Leaf raking and bagging':'leaf cleanup bags yard rake',
+    'Garden bed help':'flower beds gardening weeds mulch',
+    'Lawn mowing':'grass cutting lawn care trim edging',
+    'Garden maintenance':'gardening flower beds weeds water',
+    'Outdoor odd jobs':'stack wood firewood patio furniture move',
+    'Fall yard cleanups':'autumn cleanup sticks twigs',
+    'Outdoor organizing':'patio furniture tidy move',
+    'Snow shovelling':'snow removal clear path sidewalk stairs walkway driveway shovel',
+    'Winter property help':'winter outdoor jobs'
+  };
+  function words(text) {
+    return text.toLowerCase().replace(/clean[ -]+up/g,'cleanup').replace(/leaves/g,'leaf')
+      .replace(/shovelling|shoveling/g,'shovel').replace(/raking/g,'rake')
+      .replace(/autumn/g,'fall').replace(/cutting/g,'cut').replace(/mowing/g,'mow')
+      .replace(/\b(my|to|i|the|of|a|an|and|for|need|help|with|please|can|you|me|get)\b/g,' ')
+      .split(/[^a-z0-9]+/).filter(Boolean).map(w=>w.replace(/([^s])s$/,'$1'));
+  }
+  const listings = [...document.querySelectorAll('.season article')].map(job=>{
+    const title = job.querySelector('h3').textContent;
+    return {job,terms:words([job.closest('section').id,title,job.querySelector('p').textContent,aliases[title]].join(' '))};
+  });
   function filter() {
-    const query = search.value.trim().toLowerCase();
+    const query = words(search.value);
     let count = 0;
+    for (const {job,terms} of listings) {
+      job.hidden = !query.every(word => terms.some(term=>term.startsWith(word)));
+      if (!job.hidden) count++;
+    }
     document.querySelectorAll('.season').forEach(section => {
-      section.querySelectorAll('article').forEach(job => {
-        const terms = (section.id+' '+job.querySelector('h3').textContent.toLowerCase()+' '+job.querySelector('p').textContent.toLowerCase()).replaceAll('leaves','leaf');
-        const synonyms = {grass:'lawn', mow:'mow', leaves:'leaf', leaf:'leaf', rake:'rak', shovel:'shovel', shoveling:'shovel', driveway:'driveway', gardens:'garden'};
-        job.hidden = !query.split(/\s+/).every(word => terms.includes(Object.hasOwn(synonyms,word) ? synonyms[word] : word));
-        if (!job.hidden) count++;
-      });
       section.hidden = !section.querySelector('article:not([hidden])');
     });
-    get("#empty").hidden = count > 0;
-    get('#count').textContent = count ? count+' of 12 listings' : 'No matches. Try another word or choose a season.';
+    get('#empty').hidden = count > 0;
+    get('#count').textContent = count ? count+' of '+listings.length+' listings' : 'No matches. Try another word or ask us about the job.';
+    get('#reset-search').hidden = !search.value || !count;
   }
+  function clearSearch() { search.value=''; filter(); }
   search.oninput = filter;
-  document.querySelectorAll('.actions a[href^="#"]').forEach(a => a.onclick = () => {search.value=''; filter()});
-
+  document.querySelectorAll('.jump a,.again').forEach(link => link.onclick = clearSearch);
+  get('#clear').onclick = get('#reset-search').onclick = () => {clearSearch(); search.focus()};
+  addEventListener('pageshow',filter);
+  filter();
 }
 const dialog = get('dialog');
 if (dialog) {
@@ -186,24 +212,8 @@ if (dialog) {
 document.querySelectorAll('.js').forEach(el => el.hidden=false);
 document.querySelectorAll('a[href="#quote"]').forEach(link => link.href = '#request');
 if (location.hash === '#request') form.scrollIntoView();
-if (search) {
-  getAllSeasons();
-  function getAllSeasons() {
-    document.querySelectorAll('.again').forEach(link => link.onclick = () => {
-      search.value = '';
-      search.oninput();
-    });
-  }
-}
 get('#print').onclick = () => {document.body.classList.add('print-card'); window.print()};
 window.addEventListener('afterprint', () => document.body.classList.remove('print-card'));
-if (search) {
-  get('#clear').onclick = () => {
-    search.value = '';
-    search.oninput();
-    search.focus();
-  };
-}
 if (dialog) {
   const picture = get('dialog img');
   let touch;
@@ -222,3 +232,14 @@ if (dialog) {
     if (e.target === dialog && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) dialog.close();
   };
 }
+const town = form.elements.town;
+function validateField(field) {
+  const error = get('#'+field.name+'-error');
+  const invalid = !field.validity.valid;
+  error.hidden = !invalid;
+  field.setAttribute('aria-invalid',String(invalid));
+}
+[service,town].forEach(field=>{
+  field.oninvalid = () => validateField(field);
+  field.addEventListener('input',()=>validateField(field));
+});
