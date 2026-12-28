@@ -1,0 +1,7 @@
+.season article {scroll-margin-block-start:1.25rem}
+.season article:target {border-color:#21503a;box-shadow:0 0 0 3px #21503a;background:#f2fbd9}
+.service-links {margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:0 16px;justify-content:space-between}
+.service-links a {margin:0}
+.service-links button {background:none;border:none;border-radius:4px;font-size:1rem;padding:8px 2px;min-height:44px;text-decoration:underline;color:#36574a}
+.service-links button:hover {background:#e8eee2}
+.link-result:not(:empty) {display:block;line-height:1.4;margin-top:6px;font-size:1rem}
