@@ -148,6 +148,7 @@ if (search) {
       });
       section.hidden = !section.querySelector('article:not([hidden])');
     });
+    get("#empty").hidden = count > 0;
     get('#count').textContent = count ? count+' of 12 listings' : 'No matches. Try another word or choose a season.';
   }
   search.oninput = filter;
@@ -179,3 +180,30 @@ if (dialog) {
   };
 }
 document.querySelectorAll('.js').forEach(el => el.hidden=false);
+get('#print').onclick = () => {document.body.classList.add('print-card'); window.print()};
+window.addEventListener('afterprint', () => document.body.classList.remove('print-card'));
+if (search) {
+  get('#clear').onclick = () => {
+    search.value = '';
+    search.oninput();
+    search.focus();
+  };
+}
+if (dialog) {
+  const picture = get('dialog img');
+  let touch;
+  picture.addEventListener('touchstart', e => {
+    touch = e.touches.length === 1 ? e.touches[0] : null;
+  },{passive:true});
+  picture.addEventListener('touchend', e => {
+    if (!touch || e.touches.length) return;
+    const dx = e.changedTouches[0].clientX - touch.clientX;
+    const dy = e.changedTouches[0].clientY - touch.clientY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > 2*Math.abs(dy)) get(dx<0 ? '#next':'#prev').click();
+    touch = null;
+  });
+  dialog.onclick = e => {
+    const r = dialog.getBoundingClientRect();
+    if (e.target === dialog && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) dialog.close();
+  };
+}

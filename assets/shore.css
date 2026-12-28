@@ -152,3 +152,32 @@ html.large{font-size:125%}
 #request{scroll-margin-top:14px}
 :target#request{box-shadow:0 0 0 3px var(--lime)}
 @media(max-width:760px){#request:target{scroll-margin-top:8px}}
+.split img,.gallery img{height:auto}
+.gallery{grid-template-columns:repeat(12,minmax(0,1fr));align-items:start;gap:24px}
+.gallery a{grid-column:span 4;text-decoration:none;font-weight:600}
+.gallery a:hover span{text-decoration:underline}
+.gallery a:nth-child(-n+2){grid-column:span 6}
+.gallery img{aspect-ratio:1.05}
+.gallery a:nth-child(-n+2) img{aspect-ratio:16/9}
+.similar{margin-top:48px;border-top:1px solid var(--line);padding-top:32px}
+.similar h2{font-size:2rem}
+.guide{color:#415648;font-size:1rem}
+dialog img{height:clamp(100px,100dvh - 275px,65dvh)}
+dialog button{padding-inline:12px}
+.save,#empty{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px;margin:12px 0 20px}
+#empty a,.save a{padding-block:10px}
+.save button{background:transparent;color:white;border:1px solid #ffffff80}
+.save button:hover{background:white;color:var(--ink)}
+.printed{display:none}
+@media(max-width:760px){
+ .gallery{display:block}
+ .gallery a{display:block;margin-bottom:26px}
+ .gallery img{aspect-ratio:1.35}
+}
+@media print{
+ body.print-card>:not(.printed){display:none!important}
+ .print-card .printed{display:block;font:14pt/1.4 Arial;color:#000}
+ .printed h2{font-size:24pt}
+ .printed p{margin-bottom:12pt}
+ body{padding:0;background:white}
+}
