@@ -217,3 +217,30 @@ dialog button{padding-inline:12px}
 #discard{margin-bottom:6px}
 #paste{display:flex;margin:10px 0 18px}
 #backup span{display:block;font-weight:bold;margin-bottom:12px}
+/* Size the full photo around its controls, including enlarged captions. */
+html:has(dialog[open]){overflow:hidden}
+dialog[open]{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+ gap:12px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);
+ width:min(1100px,97vw);height:94vh;height:94dvh;
+ padding:clamp(12px,2vw,24px);
+}
+dialog[open] img{width:100%;height:100%;min-height:0;min-width:0;margin:0;object-fit:contain}
+dialog p{max-width:none;font-size:1rem;line-height:1.35;margin:0}
+dialog button{min-height:46px;padding:10px 14px;font-size:1rem}
+dialog .row{gap:12px}
+#close{justify-self:end;background:transparent;border-color:#d4ff4c;color:white}
+#close:hover{background:var(--lime);color:var(--ink)}
+@media(max-width:480px){
+ dialog[open]{gap:10px}
+ dialog .row{display:grid;grid-template-columns:1.25fr 1fr}
+ dialog button{padding-inline:6px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ dialog[open]{grid-template-columns:minmax(0,1fr) min(35%,260px);grid-template-rows:auto 1fr auto;gap:10px 16px;padding:10px 14px}
+ dialog[open] img{grid-area:1/1/4/2}
+ dialog p{align-self:center}
+ dialog .row{display:grid;grid-template-columns:1fr;gap:8px}
+ dialog button{min-height:44px;padding:6px}
+ #close{margin-left:0;justify-self:stretch}
+}
