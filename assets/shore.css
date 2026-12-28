@@ -103,3 +103,45 @@ small{font-size:.56rem}
 .row{gap:5px}
 }
 @media(max-width:370px){.cards{grid-template-columns:1fr}.tag{letter-spacing:0}.bar{gap:6px}}
+.utility{background:#e9f1df}
+.utility .wrap,.quick,.quick a{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.utility .wrap{justify-content:space-between;font-size:1rem}
+.utility a{padding-block:9px;text-decoration:none}
+.utility button{background:none;color:inherit;text-decoration:underline;padding:6px 0;min-height:44px;font-size:1rem}
+.utility button:hover{border-color:transparent}
+.motto{font-weight:900;font-size:clamp(1.7rem,4vw,3.5rem);letter-spacing:-.05em;padding:40px 0;border-bottom:1px solid #ffffff40}
+.quick{margin-top:32px;gap:12px 28px}
+.quick a{padding-block:12px;gap:5px}
+.quick svg{width:18px}
+#more{border:1px solid #596960;border-radius:7px;padding:0 14px;margin-bottom:18px}
+#more summary{padding:11px 0}
+fieldset{padding:0 0 10px;border:none;min-width:0}
+fieldset label{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:400;cursor:pointer}
+fieldset input{width:22px;height:22px;margin:0;flex:none;accent-color:#165039}
+.copy{border-color:var(--ink);background:white;margin-top:12px}
+.copy:hover{background:#e9f1df}
+.phonebar{display:none}
+html.large{font-size:125%}
+.large header nav{order:4;width:100%}
+.large .hero p{max-width:min(56%,590px)}
+.large .hero h1{font-size:clamp(2.2rem,6.8vw,6rem)}
+.large .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.large .split,.large .grid{grid-template-columns:100%}
+.large .split img{max-height:440px}
+@media(max-width:760px){
+ .phonebar{display:flex;position:fixed;inset:auto 0 0;gap:0;background:#0b2019;color:white;box-shadow:0 -3px 12px #0002;padding-bottom:env(safe-area-inset-bottom)}
+ .phonebar a{flex:1;text-align:center;padding:16px 1px;text-decoration:none}
+ .phonebar a:last-child{flex:1.35;background:var(--lime);color:var(--ink)}
+ .phonebar a:focus-visible{outline-offset:-5px}
+ body{padding-bottom:calc(65px + env(safe-area-inset-bottom))}
+ html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ .large .hero p{max-width:100%}
+ .large .hero h1{font-size:clamp(2rem,12vw,4rem)}
+ .large .cards,.large header nav{grid-template-columns:100%}
+ .quick{display:grid;gap:0}
+ .quick a{justify-content:space-between;border-bottom:1px solid var(--line)}
+ .large .phonebar svg{display:none}
+ .large .utility .wrap{gap:0}
+ .large .hero .btn{padding-inline:6px}
+}
+@media(max-width:420px){.large form{padding:14px}.large .brand img{display:none}.large #menu{font-size:1rem;padding:5px}.large .phonebar{font-size:.9rem}}
