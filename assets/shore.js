@@ -243,14 +243,50 @@ if (search) {
   addEventListener('pageshow',filter);
   filter();
 }
+const hero = get('.hero');
+if (hero) {
+  const cover = new Image();
+  cover.onerror = () => hero.classList.add('no-photo');
+  cover.src = '/assets/job1/dylan-thumbs-up.jpg';
+}
+document.querySelectorAll('.season-art, .split img, .gallery img').forEach(image => {
+  function fallback() {
+    image.hidden = true;
+    const split = image.closest('.split');
+    if (split) {
+      split.classList.add('no-photo');
+      if (image.closest('a')) image.closest('a').hidden = true;
+    }
+    if (image.closest('.gallery')) image.closest('a').classList.add('missing');
+  }
+  image.addEventListener('error', fallback);
+  if (image.complete && !image.naturalWidth) fallback();
+});
 const dialog = get('dialog');
 if (dialog) {
   const photos = [...document.querySelectorAll('.gallery a')];
   let index;
+  const display = get('dialog img');
+  const failed = get('#failed');
+  display.onerror = () => {
+    display.hidden = true;
+    failed.hidden = false;
+  };
+  display.onload = () => {
+    const thumb = photos[index].querySelector('img');
+    if (thumb.hidden) {
+      thumb.src = display.src;
+      thumb.hidden = false;
+      photos[index].classList.remove('missing');
+    }
+  };
+  get('#retry').onclick = () => { show(index); get('#close').focus(); };
   function show(i) {
     index = (i + photos.length) % photos.length;
     const img = photos[index].querySelector('img');
-    get('dialog img').src = img.src;
+    display.hidden = false;
+    failed.hidden = true;
+    display.src = img.src;
     get('dialog img').alt = '';
     get('dialog p').textContent = (index+1)+' of '+photos.length+' · '+photos[index].querySelector('span').textContent.trim();
   }

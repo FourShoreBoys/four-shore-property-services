@@ -98,7 +98,7 @@ header nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .caption{bottom:14px}
 .brand{font-size:1.1rem;gap:6px}
 small{font-size:.56rem}
-.brand img{width:40px;height:40px}
+.brand .mark{width:40px;height:40px}
 #menu{padding:10px}
 .row{gap:5px}
 }
@@ -144,7 +144,7 @@ html.large{font-size:125%}
  .large .utility .wrap{gap:0}
  .large .hero .btn{padding-inline:6px}
 }
-@media(max-width:420px){.large form{padding:14px}.large .brand img{display:none}.large #menu{font-size:1rem;padding:5px}.large .phonebar{font-size:.9rem}}
+@media(max-width:420px){.large form{padding:14px}.large .brand .mark{display:none}.large #menu{font-size:1rem;padding:5px}.large .phonebar{font-size:.9rem}}
 .member{font-size:1.55rem;margin-bottom:10px}
 .remember{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:48px}
 .remember input{width:24px;height:24px;flex:none;margin:0;accent-color:#165039}
@@ -250,4 +250,20 @@ dialog .row{gap:12px}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .cards a{transition:transform .18s ease,background-color .18s ease}
  .cards a:hover{transform:translateY(-3px)}
+}
+
+.brand .mark{display:flex}
+.brand .mark svg{width:48px;height:48px}
+@media(max-width:760px){.brand .mark svg{width:40px;height:40px}}
+@media(max-width:420px){.large .brand .mark{display:none}}
+@media(max-width:760px){
+ .hero.no-photo{padding-bottom:90px}
+ .hero.no-photo:before{display:none}
+}
+.gallery a.missing{background:#e9eee6;border-radius:12px;padding:20px}
+.gallery a.missing:after{content:'Try loading photo';display:block;text-decoration:underline;margin-top:10px}
+.split.no-photo{grid-template-columns:100%}
+#failed{display:grid;justify-items:center;align-content:center;gap:8px;text-align:center}
+@media(orientation:landscape) and (max-height:550px){
+ #failed{grid-area:1/1/4/2}
 }
