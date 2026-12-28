@@ -244,3 +244,10 @@ dialog .row{gap:12px}
  dialog button{min-height:44px;padding:6px}
  #close{margin-left:0;justify-self:stretch}
 }
+.cards a{--inset:clamp(17px,1.6vw,26px);padding:0 var(--inset) var(--inset);overflow:hidden}
+.season-art{display:block;width:calc(100% + 2 * var(--inset));height:auto;margin:0 calc(-1 * var(--inset)) var(--inset)}
+@media(max-width:760px){.cards a{--inset:13px}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .cards a{transition:transform .18s ease,background-color .18s ease}
+ .cards a:hover{transform:translateY(-3px)}
+}
