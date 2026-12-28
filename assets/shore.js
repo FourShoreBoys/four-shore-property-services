@@ -73,8 +73,12 @@ function updateJobs() {
     if (box.checked) count++;
   });
   showExtras();
+  const details = get('#optional');
+  const filled = ['timing','info','phone'].filter(name => form.elements[name].value.trim()).length;
+  details.querySelector('summary').textContent = filled ? 'Job details ('+filled+' filled in)' : 'Add details (optional)';
   get('#discard').hidden = !keep.checked && !count && !fields.some(name => form.elements[name].value);
   get('#more summary').textContent = count ? 'Change or add jobs' : 'Add more jobs';
+
   get('#preview').textContent = buildMessage();
   if (service.hasAttribute("aria-invalid")) validateField(service);
   backup.hidden = true;
@@ -138,6 +142,7 @@ form.oninput = () => {
   if (keep.checked) remember();
 };
 keep.onchange = remember;
+service.onchange = () => {if (service.value==='Something else') get('#optional').open=true;};
 get('#discard').onclick = () => {
   if (!confirm('Clear the jobs, details and saved copy in this tab?')) return;
   form.reset();
@@ -150,11 +155,10 @@ get('#discard').onclick = () => {
   catch { get('#draft').textContent = 'Form cleared. Your browser blocked access to saved drafts.'; }
   service.focus();
 };
-document.querySelectorAll('[data-job]').forEach(a => {
-  a.href = '#request';
-  a.onclick = () => {
+function chooseJob(name) {
     const previous = service.value;
-    service.value = a.dataset.job;
+    service.value = name;
+    if (name==='Something else') get('#optional').open = true;
     if (keep.checked && previous && previous !== service.value) {
       form.querySelectorAll('[name=extra]').forEach(box => {
         if (box.value === previous) box.checked = true;
@@ -162,7 +166,10 @@ document.querySelectorAll('[data-job]').forEach(a => {
     }
     updateJobs();
     if (keep.checked) remember();
-  };
+}
+document.querySelectorAll('[data-job]').forEach(a => {
+  a.href = '#request';
+  a.onclick = () => chooseJob(a.dataset.job);
 });
 form.onsubmit = event => {
   event.preventDefault();
@@ -197,27 +204,82 @@ async function copyMessage() {
     get('#backup span').textContent = 'Choose Copy for the selected text.';
   }
 };
-const search = get('input[type=search]');
-if (search) {
+const search = get('#finder input[type=search]');
+if (search || get('#lookup')) {
   const aliases = {
-    'Spring yard cleanups':'spring cleanup twigs sticks',
-    'Leaf raking and bagging':'leaf cleanup bags yard rake',
+    'Spring yard cleanups':'spring cleanup twigs sticks work waste',
+    'Leaf raking and bagging':'leaf cleanup bags yard rake collect collection',
     'Garden bed help':'flower beds gardening weeds mulch',
-    'Lawn mowing':'grass cutting lawn care trim edging',
+    'Lawn mowing':'grass cutting lawn care trim edging maintenance work',
     'Garden maintenance':'gardening flower beds weeds water',
     'Outdoor odd jobs':'stack wood firewood patio furniture move',
-    'Fall yard cleanups':'autumn cleanup sticks twigs',
+    'Fall yard cleanups':'autumn cleanup sticks twigs work waste',
     'Outdoor organizing':'patio furniture tidy move',
     'Snow shovelling':'snow removal clear path sidewalk stairs walkway driveway shovel',
+    'Roof snow removal':'snow clearing roof',
     'Winter property help':'winter outdoor jobs'
   };
   function words(text) {
     return text.toLowerCase().replace(/clean[ -]+up/g,'cleanup').replace(/leaves/g,'leaf')
-      .replace(/shovelling|shoveling/g,'shovel').replace(/raking/g,'rake')
-      .replace(/autumn/g,'fall').replace(/cutting/g,'cut').replace(/mowing/g,'mow')
-      .replace(/\b(my|to|i|the|of|a|an|and|for|need|help|with|please|can|you|me|get)\b/g,' ')
+      .replace(/flower[ -]?beds?/g,'flower bed').replace(/yard[ -]?work/g,'yard work')
+      .replace(/shovell?(ing|ed)/g,'shovel').replace(/raking/g,'rake')
+      .replace(/autumn/g,'fall').replace(/cutting/g,'cut').replace(/mow(ing|ed|er)/g,'mow')
+      .replace(/remov(e|al|ed|ing)\b/g,'remove').replace(/clearing|cleared/g,'clear')
+      .replace(/\b(clean|tidy) up\b/g,'cleanup')
+      .replace(/\b(my|to|i|the|of|a|an|and|for|need|help|with|please|can|you|me|get|on|off|out|in|at|from|our|would|like|someone|do|have|some|is|there)\b/g,' ')
       .split(/[^a-z0-9]+/).filter(Boolean).map(w=>w.replace(/([^s])s$/,'$1'));
   }
+  const lookup = get('#lookup');
+  if (lookup) {
+    const data = JSON.parse(get('#job-data').textContent);
+    const choices = data.map(item => ({
+      ...item, terms:words([item.name,item.detail,item.seasons.join(' '),aliases[item.name]].join(' '))
+    }));
+    const results = get('#suggestions');
+    const clear = get('#erase');
+    const hits = get('#hits');
+    function renderResults() {
+      const active = Boolean(lookup.value.trim());
+      results.replaceChildren();
+      get('#browse').hidden = active;
+      results.hidden = clear.hidden = !active;
+      hits.textContent = '';
+      if (!active) return;
+      const query = words(lookup.value);
+      const matches = query.length ? choices.filter(item=>query.every(word=>item.terms.some(term=>term.startsWith(word)))) : [];
+      hits.textContent = matches.length ? matches.length+(matches.length===1?' job found':' jobs found') : 'No matching jobs. You can still ask the crew.';
+      if (!matches.length) matches.push({name:'Something else',detail:'Describe the work and we’ll let you know if we can help.'});
+      matches.forEach(item=>{
+        const row = document.createElement('div');
+        const text = document.createElement('div');
+        const title = document.createElement('h3');
+        const detail = document.createElement('p');
+        const link = document.createElement('a');
+        title.textContent = item.name;
+        detail.textContent = item.detail;
+        link.textContent = 'Get a quote';
+        link.setAttribute('aria-label','Get a quote for '+item.name);
+        link.href = '#request';
+        link.onclick = () => chooseJob(item.name);
+        text.append(title,detail);
+        row.append(text,link);
+        results.append(row);
+      });
+    }
+    clear.onclick = () => { lookup.value=''; renderResults(); lookup.focus(); };
+    lookup.oninput=renderResults;
+    lookup.onkeydown = e=>{
+      if(e.isComposing) return;
+      if(e.key==='Escape') { e.preventDefault(); clear.click(); }
+      if(e.key==='Enter' && results.childElementCount) {
+        e.preventDefault();
+        results.querySelector('a').focus({preventScroll:true});
+        get('.lookup').scrollIntoView({block:'start'});
+      }
+    };
+    addEventListener('pageshow',renderResults);
+  }
+  if (search) {
   const listings = [...document.querySelectorAll('.season article')].map(job=>{
     const title = job.querySelector('h3').textContent;
     return {job,terms:words([job.closest('section').id,title,job.querySelector('p').textContent,aliases[title]].join(' '))};
@@ -226,7 +288,7 @@ if (search) {
     const query = words(search.value);
     let count = 0;
     for (const {job,terms} of listings) {
-      job.hidden = !query.every(word => terms.some(term=>term.startsWith(word)));
+      job.hidden = (search.value.trim() !== '' && !query.length) || !query.every(word => terms.some(term=>term.startsWith(word)));
       if (!job.hidden) count++;
     }
     document.querySelectorAll('.season').forEach(section => {
@@ -238,10 +300,30 @@ if (search) {
   }
   function clearSearch() { search.value=''; filter(); }
   search.oninput = filter;
+  search.onkeydown = event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape' && search.value) {
+      event.preventDefault();
+      clearSearch();
+    }
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const matches = listings.filter(entry => !entry.job.hidden);
+    if (matches.length === 1) {
+      matches[0].job.focus({preventScroll:true});
+      matches[0].job.scrollIntoView({block:'start'});
+    } else if (matches.length > 1) {
+      search.blur();
+      get('#count').scrollIntoView({block:'start'});
+    } else {
+      get('#clear').focus();
+    }
+  };
   document.querySelectorAll('.jump a,.again').forEach(link => link.onclick = clearSearch);
   get('#clear').onclick = get('#reset-search').onclick = () => {clearSearch(); search.focus()};
   addEventListener('pageshow',filter);
   filter();
+  }
 }
 const hero = get('.hero');
 if (hero) {

@@ -5,3 +5,9 @@
 .service-links button {background:none;border:none;border-radius:4px;font-size:1rem;padding:8px 2px;min-height:44px;text-decoration:underline;color:#36574a}
 .service-links button:hover {background:#e8eee2}
 .link-result:not(:empty) {display:block;line-height:1.4;margin-top:6px;font-size:1rem}
+#finder .jump a{gap:8px;background:white}
+#finder .jump a:hover{background:var(--lime)}
+#finder .jump svg{color:#246746}
+#finder .season h2{display:flex;align-items:center;gap:16px}
+#finder .season h2 svg{width:1.12em;height:1.12em;flex-shrink:0}
+@media(max-width:375px){#finder .jump a {padding:8px 4px;gap:4px}#finder .jump svg{display:none}}
