@@ -26,7 +26,8 @@ document.addEventListener('keydown', e => {
 const form = get('form');
 const service = form.elements.service;
 const requested = new URLSearchParams(location.search).get('service');
-if (requested) service.value = requested;
+const listed = requested && [...service.options].some(o => o.value === requested);
+if (listed) service.value = requested;
 const roofNote = get('#roof-snow-removal');
 function showWinterNotice() {
   if (!roofNote) return;
@@ -36,6 +37,19 @@ function showWinterNotice() {
 window.addEventListener('hashchange', showWinterNotice);
 window.addEventListener('pageshow', showWinterNotice);
 const backup = get('#backup');
+const linkNotice = document.createElement('div');
+linkNotice.hidden = true;
+linkNotice.setAttribute('role','status');
+form.querySelector('label').before(linkNotice);
+function forgetLink() {
+  linkNotice.hidden = true;
+  if (!requested) return;
+  try {
+    const url = new URL(location.href);
+    url.searchParams.delete('service');
+    history.replaceState(history.state,'',url);
+  } catch {}
+}
 function buildMessage() {
   const data = new FormData(form);
   return ['Hi Four Shore, could I get a free quote?',[data.get('service') || '[Choose a job]', ...data.getAll('extra')].join(', '),'Area: '+(data.get('town').trim() || '[Enter your town]'),data.get('timing') && 'Timing: '+data.get('timing'),data.get('info'),data.get('phone') && 'Phone: '+data.get('phone')].filter(Boolean).join('\n');
@@ -70,6 +84,9 @@ function showExtras() {
   chosen.hidden = !list.childElementCount;
 }
 function updateJobs() {
+  if (service.value === requested || extraBoxes.some(box => box.value === requested && box.checked)) {
+    linkNotice.hidden = true;
+  }
   const hint = hints[service.value] || 'A rough size or a short description is fine.';
   if (get('#tip').textContent !== hint) get('#tip').textContent = hint;
   get('#info').placeholder = '';
@@ -123,11 +140,49 @@ function remember() {
     get('#draft').textContent = 'This browser couldn’t update the saved copy. You can still copy your message.';
   }
 }
+function checkLinkedService() {
+  linkNotice.replaceChildren();
+  linkNotice.hidden = true;
+  if (!requested || !new URLSearchParams(location.search).has('service')) return;
+  if (service.value === requested || extraBoxes.some(box=>box.value===requested && box.checked)) return;
+  const explanation = document.createElement('p');
+  linkNotice.append(explanation);
+  linkNotice.hidden = false;
+  if (!listed) {
+    explanation.textContent = 'The job in that link is no longer listed. Check the options below before sending.';
+    return;
+  }
+  const extra = extraBoxes.find(box=>box.value===requested);
+  if (!extra && service.value) {
+    explanation.textContent = 'We kept your saved job. You can describe a different request under Add details.';
+    return;
+  }
+  explanation.textContent = 'We kept your saved draft. The job you opened isn’t included yet.';
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.textContent = 'Add ' + requested;
+  add.onclick = () => {
+    if (service.value && extra) extra.checked = true;
+    else service.value = requested;
+    forgetLink();
+    updateJobs();
+    if (keep.checked) remember();
+    service.focus();
+  };
+  const skip = document.createElement('button');
+  skip.type = 'button';
+  skip.className = 'copy';
+  skip.textContent = 'Keep draft as it is';
+  skip.onclick = () => { forgetLink(); service.focus(); };
+  linkNotice.append(add,skip);
+}
 function restore() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(draftKey));
     if (saved) {
+      if (!Array.isArray(saved.extra)) saved.extra = [];
       fields.forEach(name => form.elements[name].value = saved[name] || '');
+      if (service.selectedIndex < 0) service.selectedIndex = 0;
       form.querySelectorAll('[name=extra]').forEach(box => box.checked = saved.extra.includes(box.value));
       if (saved.service && !service.value || saved.extra.some(n=>!extraBoxes.some(box=>box.value===n))) {
         keep.checked = true;
@@ -143,6 +198,7 @@ function restore() {
   updateJobs();
 }
 restore();
+checkLinkedService();
 window.addEventListener('pageshow',event => {
   if (!event.persisted) return;
   if (keep.checked) {
@@ -150,6 +206,7 @@ window.addEventListener('pageshow',event => {
     get('#draft').textContent = '';
   }
   restore();
+  checkLinkedService();
 });
 form.oninput = () => {
   updateJobs();
@@ -159,6 +216,7 @@ keep.onchange = remember;
 service.onchange = () => {if (service.value==='Something else') get('#optional').open=true;};
 get('#discard').onclick = () => {
   if (!confirm('Clear the jobs, details and saved copy in this tab?')) return;
+  forgetLink();
   form.reset();
   form.querySelectorAll('details').forEach(d => d.open = false);
   form.querySelectorAll('[aria-invalid]').forEach(f => f.removeAttribute('aria-invalid'));
