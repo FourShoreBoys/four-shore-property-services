@@ -27,6 +27,14 @@ const form = get('form');
 const service = form.elements.service;
 const requested = new URLSearchParams(location.search).get('service');
 if (requested) service.value = requested;
+const roofNote = get('#roof-snow-removal');
+function showWinterNotice() {
+  if (!roofNote) return;
+  roofNote.hidden = location.hash !== '#roof-snow-removal';
+  if (!roofNote.hidden) roofNote.scrollIntoView({block:'start'});
+}
+window.addEventListener('hashchange', showWinterNotice);
+window.addEventListener('pageshow', showWinterNotice);
 const backup = get('#backup');
 function buildMessage() {
   const data = new FormData(form);
@@ -95,7 +103,6 @@ const hints = {
   'Fall yard cleanups':'Mention leaves, branches and which parts of the yard need work.',
   'Outdoor organizing':'What would you like moved, and where should it go?',
   'Snow shovelling':'How many steps or walkways? For a driveway, how many cars fit?',
-  'Roof snow removal':'Describe what you can see from the ground. Please stay off the roof.',
   'Winter property help':'Which areas need attention after the snow?',
   'Something else':'Tell us what you’d like done. We’ll let you know if we can help.'
 };
@@ -122,6 +129,13 @@ function restore() {
     if (saved) {
       fields.forEach(name => form.elements[name].value = saved[name] || '');
       form.querySelectorAll('[name=extra]').forEach(box => box.checked = saved.extra.includes(box.value));
+      if (saved.service && !service.value || saved.extra.some(n=>!extraBoxes.some(box=>box.value===n))) {
+        keep.checked = true;
+        remember();
+        get('#draft').textContent = 'A job is no longer listed. Review your draft before sending.';
+        updateJobs();
+        return;
+      }
       keep.checked = true;
       get('#draft').textContent = 'Saved draft restored. Uncheck to remove the saved copy.';
     }
@@ -238,7 +252,6 @@ if (search || get('#lookup')) {
     'Fall yard cleanups':'autumn cleanup sticks twigs work waste',
     'Outdoor organizing':'patio furniture tidy move',
     'Snow shovelling':'snow removal clear path sidewalk stairs walkway driveway shovel',
-    'Roof snow removal':'snow clearing roof',
     'Winter property help':'winter outdoor jobs'
   };
   function words(text) {
@@ -268,6 +281,11 @@ if (search || get('#lookup')) {
       hits.textContent = '';
       if (!active) return;
       const query = words(lookup.value);
+      if (query.some(w=>w.startsWith('roof'))) {
+        hits.textContent='For roof work, please contact a qualified, insured specialist.';
+        results.hidden=true;
+        return;
+      }
       const matches = query.length ? choices.filter(item=>query.every(word=>item.terms.some(term=>term.startsWith(word)))) : [];
       hits.textContent = matches.length ? matches.length+(matches.length===1?' job found':' jobs found') : 'No matching jobs. You can still ask the crew.';
       if (!matches.length) matches.push({name:'Something else',detail:'Describe the work and we’ll let you know if we can help.'});
@@ -318,6 +336,9 @@ if (search || get('#lookup')) {
     });
     get('#empty').hidden = count > 0;
     get('#count').textContent = count ? count+' of '+listings.length+' listings' : 'No matches. Try another word or ask us about the job.';
+    const roof = query.some(w=>w.startsWith('roof'));
+    get('#empty a').hidden = roof;
+    if (roof) get('#count').textContent='For roof work, please contact a qualified, insured specialist.';
     get('#reset-search').hidden = !search.value || !count;
   }
   function clearSearch() { search.value=''; filter(); }
