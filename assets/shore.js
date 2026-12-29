@@ -25,7 +25,7 @@ document.addEventListener('keydown', e => {
 });
 const form = get('form');
 const service = form.elements.service;
-const requested = new URLSearchParams(location.search).get('service');
+const requested = new URLSearchParams(location.search).get('service') || form.dataset.service;
 const listed = requested && [...service.options].some(o => o.value === requested);
 if (listed) service.value = requested;
 const roofNote = get('#roof-snow-removal');
@@ -56,6 +56,46 @@ function buildMessage() {
 }
 const chosen = get('#chosen');
 const extraBoxes = [...form.querySelectorAll('[name=extra]')];
+// Keep one editable timing line so text, email and Crew Desk all receive the same request.
+const timingField = form.elements.timing;
+const visit = document.createElement('details');
+visit.className = 'review';
+visit.innerHTML = '<summary>Request a day or time (optional)</summary><p>Choose below or type your timing. Changing the day or time replaces the text in the box. Choosing a time here doesn’t book a visit.</p><label>Preferred day<input type="date"></label><label>Time of day<select><option value="">Any time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label><p role="status"></p>';
+const visitDate = visit.querySelector('input');
+const period = visit.querySelector('select');
+const visitStatus = visit.querySelector('p[role]');
+const ontarioToday = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date());
+const timingLabel = () => { visit.querySelector('summary').textContent = timingField.value.trim() ? 'Review requested timing' : 'Request a day or time (optional)'; };
+const readTiming = () => {
+  timingLabel();
+  const m = /^Preferred (\d{4}-\d{2}-\d{2})(?: · (Morning|Afternoon|Evening))?$/.exec(timingField.value);
+  visitDate.value = m ? m[1] : '';
+  const flexible = /^Preferred (Morning|Afternoon|Evening)$/.exec(timingField.value);
+  period.value = m ? m[2] || '' : flexible ? flexible[1] : '';
+  visitStatus.textContent = m ? 'Preference added. We’ll confirm the visit separately.' : '';
+};
+const setTiming = () => {
+  if (!visitDate.value && period.value) {
+    timingField.value = 'Preferred '+period.value;
+    visitStatus.textContent = 'Time requested. You can leave the day open.';
+  } else {
+    timingField.value = visitDate.value ? 'Preferred '+visitDate.value+(period.value?' · '+period.value:'') : '';
+    visitStatus.textContent = visitDate.value ? 'Preference added. We’ll confirm the visit separately.' : '';
+  }
+  timingLabel();
+  timingField.dispatchEvent(new Event('input',{bubbles:true}));
+};
+visitDate.min = ontarioToday();
+visitDate.onchange = period.onchange = setTiming;
+visitDate.oninvalid = () => { visit.open=true; visitStatus.textContent='Choose today or a later day, or remove the date.'; };
+visit.addEventListener('toggle',()=>{visitDate.min=ontarioToday()});
+timingField.addEventListener('input',e=>{if(e.isTrusted) readTiming()});
+timingField.closest('label').firstChild.textContent='Timing or useful dates (optional)';
+visit.append(timingField.closest('label'));
+get('#optional').before(visit);
+window.addEventListener('pageshow',()=>{visitDate.min=ontarioToday();queueMicrotask(readTiming)});
+form.addEventListener('reset',()=>queueMicrotask(readTiming));
+
 const fields = ['service','town','timing','info','phone'];
 const keep = get('#keep');
 const draftKey = 'shore-draft-v1';
@@ -99,7 +139,7 @@ function updateJobs() {
   });
   showExtras();
   const details = get('#optional');
-  const filled = ['timing','info','phone'].filter(name => form.elements[name].value.trim()).length;
+  const filled = ['info','phone'].filter(name => form.elements[name].value.trim()).length;
   details.querySelector('summary').textContent = filled ? 'Job details ('+filled+' filled in)' : 'Add details (optional)';
   get('#discard').hidden = !keep.checked && !count && !fields.some(name => form.elements[name].value);
   get('#more summary').textContent = count ? 'Change or add jobs' : 'Add more jobs';
@@ -143,7 +183,7 @@ function remember() {
 function checkLinkedService() {
   linkNotice.replaceChildren();
   linkNotice.hidden = true;
-  if (!requested || !new URLSearchParams(location.search).has('service')) return;
+  if (!requested || (!form.dataset.service && !new URLSearchParams(location.search).has('service'))) return;
   if (service.value === requested || extraBoxes.some(box=>box.value===requested && box.checked)) return;
   const explanation = document.createElement('p');
   linkNotice.append(explanation);
