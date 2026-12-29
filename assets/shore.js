@@ -171,6 +171,23 @@ document.querySelectorAll('[data-job]').forEach(a => {
   a.href = '#request';
   a.onclick = () => chooseJob(a.dataset.job);
 });
+// Phones differ in how they open a prefilled message. Always keep a copy option.
+const applePhone = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (applePhone || /Android/.test(navigator.userAgent)) {
+  const emailDraft = form.querySelector('button[type="submit"]');
+  const textDraft = document.createElement('button');
+  textDraft.type = 'submit';
+  textDraft.className = 'btn';
+  textDraft.value = 'text';
+  textDraft.textContent = 'Open text draft';
+  emailDraft.before(textDraft);
+  emailDraft.classList.add('copy');
+  form.querySelector('button[value="copy"]').textContent = 'Copy message';
+}
+function textLink(message) {
+  return 'sms:+17059702074' + (applePhone ? '&' : '?') + 'body=' + encodeURIComponent(message);
+}
 form.onsubmit = event => {
   event.preventDefault();
   const message = buildMessage();
@@ -181,6 +198,11 @@ form.onsubmit = event => {
   backup.hidden = false;
   backup.scrollIntoView({block:'nearest'});
   if (event.submitter?.value === 'copy') return copyMessage();
+  if (event.submitter?.value === 'text') {
+    get('#backup span').textContent = 'Check the text and press Send. If it opens blank, come back here and copy the message below.';
+    location.href = textLink(message);
+    return;
+  }
   get('#backup span').textContent = 'Press Send in your email app to finish.';
   location.href = 'mailto:four.shore21@gmail.com?subject=Free%20quote%20request&body=' + encodeURIComponent(message);
 };
